@@ -37,7 +37,12 @@ export function reportClientError(error: unknown, where: string): void {
 
 /** Reports errors and rejections nothing caught, for the page's whole life. */
 export function startErrorReports(): void {
-	addEventListener("error", (event) => reportClientError(event.error ?? event.message, "window"));
+	addEventListener("error", (event) => {
+		// Chromium's "ResizeObserver loop completed with undelivered notifications" is no failure: the notifications
+		// come the next frame. Loading a transcript raises it on every page load.
+		if (event.error === null && event.message.startsWith("ResizeObserver loop")) return;
+		reportClientError(event.error ?? event.message, "window");
+	});
 	addEventListener("unhandledrejection", (event) => reportClientError(event.reason, "promise"));
 }
 
